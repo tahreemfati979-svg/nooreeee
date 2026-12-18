@@ -1,0 +1,6 @@
+{
+  "name": "Lumière & Nectar",
+  "description": "Luxury bilingual cosmetics and botanical skincare boutique featuring curated makeup, serums, and effortless English LTR and Urdu RTL shopping.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
