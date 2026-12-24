@@ -102,7 +102,9 @@ export async function adminFetch<T>(
   if (!res.ok) {
     const message =
       (payload && typeof payload.error === 'string' && payload.error) ||
-      `Request failed (${res.status})`;
+      (res.status === 404
+        ? 'Admin login API not found (404). Please redeploy the full project (including api/ and vercel.json) so the backend is active.'
+        : `Request failed (${res.status})`);
     throw new AdminApiError(message, res.status);
   }
 

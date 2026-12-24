@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { IMAGES, products as seedProducts } from '../src/data/products.ts';
 import type {
@@ -23,10 +24,15 @@ import type {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'noore-data')
+  : path.resolve(__dirname, 'data');
 const DB_PATH = path.resolve(DATA_DIR, 'noore.db');
 
-export const UPLOADS_DIR = path.resolve(__dirname, '..', 'public', 'uploads');
+export const UPLOADS_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'noore-uploads')
+  : path.resolve(__dirname, '..', 'public', 'uploads');
 
 const DEFAULT_CATEGORIES: Array<Omit<CategoryRecord, 'productCount' | 'createdAt' | 'updatedAt'>> = [
   { slug: 'cleansers', parentGroup: 'skincare', name: { en: 'Face Cleansers', ur: 'فیس کلینزر' }, description: { en: 'Gentle pH-balanced cleansers and washes', ur: 'نرم اور متوازن فیس واش' }, image: IMAGES.silkCleanser, sortOrder: 1, isActive: true },
