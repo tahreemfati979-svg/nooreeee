@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { registerScrollTriggerInstance } from '../utils/smoothScroll';
 
 const NUM_POINTS = 10;
@@ -26,131 +26,6 @@ function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-
-interface WaveCurtainProps {
-  /** Re-triggers the fluid shape-overlay reveal whenever this key changes (e.g. route path) */
-  triggerKey: string;
-  /** Duration in seconds for each point tween */
-  duration?: number;
-}
-
-/**
- * Full-viewport GSAP SVG Shape Overlays curtain reveal (forked from Blake Bowen / GSAP gradients).
- * Sweeps gracefully across the front page on load and between route transitions while staying
- * non-blocking (`pointer-events-none`).
- */
-export const WaveCurtainOverlay: React.FC<WaveCurtainProps> = ({
-  triggerKey,
-  duration = WAVE_DURATION,
-}) => {
-  const uid = useId().replace(/:/g, '');
-  const grad1Id = `shape-grad1-${uid}`;
-  const grad2Id = `shape-grad2-${uid}`;
-
-  const pathRefs = useRef<Array<SVGPathElement | null>>([null, null]);
-  const [visible, setVisible] = useState(() => !prefersReducedMotion());
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setVisible(false);
-      return;
-    }
-
-    setVisible(true);
-    const numPaths = 2;
-    const allPoints: number[][] = Array.from({ length: numPaths }, () =>
-      Array.from({ length: NUM_POINTS }, () => 100)
-    );
-    const pointsDelay: number[] = Array.from(
-      { length: NUM_POINTS },
-      () => Math.random() * DELAY_POINTS_MAX
-    );
-
-    const renderPaths = () => {
-      for (let i = 0; i < numPaths; i++) {
-        const el = pathRefs.current[i];
-        if (!el) continue;
-        el.setAttribute('d', buildWavePath(allPoints[i], false));
-      }
-    };
-
-    renderPaths();
-
-    let cancelled = false;
-    let tl: { kill: () => void } | null = null;
-
-    void import('gsap').then(({ default: gsap }) => {
-      if (cancelled) return;
-      const timeline = gsap.timeline({
-        onUpdate: renderPaths,
-        onComplete: () => {
-          setVisible(false);
-        },
-        defaults: {
-          ease: 'power2.inOut',
-          duration,
-        },
-      });
-
-      for (let i = 0; i < numPaths; i++) {
-        const points = allPoints[i];
-        const pathDelay = DELAY_PER_PATH * (numPaths - i - 1);
-        for (let j = 0; j < NUM_POINTS; j++) {
-          timeline.to(
-            points,
-            {
-              [j]: 0,
-            },
-            pointsDelay[j] + pathDelay
-          );
-        }
-      }
-      tl = timeline;
-    });
-
-    return () => {
-      cancelled = true;
-      tl?.kill();
-    };
-  }, [duration, triggerKey]);
-
-  if (!visible) return null;
-
-  return (
-    <svg
-      aria-hidden="true"
-      data-testid="shape-overlays-curtain"
-      className="shape-overlays fixed inset-0 w-full h-full pointer-events-none z-50"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id={grad1Id} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#ff8709" />
-          <stop offset="100%" stopColor="#f7bdf8" />
-        </linearGradient>
-        <linearGradient id={grad2Id} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#ffd9b0" />
-          <stop offset="100%" stopColor="#ff8709" />
-        </linearGradient>
-      </defs>
-      <path
-        ref={(el) => {
-          pathRefs.current[0] = el;
-        }}
-        className="shape-overlays__path"
-        fill={`url(#${grad2Id})`}
-      />
-      <path
-        ref={(el) => {
-          pathRefs.current[1] = el;
-        }}
-        className="shape-overlays__path"
-        fill={`url(#${grad1Id})`}
-      />
-    </svg>
-  );
-};
 
 interface ScrollWaveDividerProps {
   flip?: boolean;
@@ -311,13 +186,14 @@ export const ScrollWaveDivider: React.FC<ScrollWaveDividerProps> = ({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={grad1Id} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ff8709" />
-            <stop offset="100%" stopColor="#f7bdf8" />
+          <linearGradient id={grad1Id} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#E8C57B" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#EAE2D3" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#7A233E" stopOpacity="0.1" />
           </linearGradient>
-          <linearGradient id={grad2Id} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffd9b0" />
-            <stop offset="100%" stopColor="#ff8709" />
+          <linearGradient id={grad2Id} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#F2ECE1" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#E8C57B" stopOpacity="0.22" />
           </linearGradient>
         </defs>
         <path

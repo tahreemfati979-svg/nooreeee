@@ -7,7 +7,6 @@ import { Navbar } from './components/Navbar';
 import { SeoManager } from './components/SeoManager';
 import { AssistantDock } from './components/AssistantDock';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
-import { ScrollIndicator } from './components/ScrollIndicator';
 import { scheduleScrollTriggerRefresh } from './utils/smoothScroll';
 import { HomePage } from './pages/HomePage';
 
@@ -255,7 +254,6 @@ const AppShell: React.FC = () => {
       </div>
       <DeferredOverlays />
       <WhatsAppFloat />
-      <ScrollIndicator />
       <AssistantDock />
       <ToastBanner />
     </div>

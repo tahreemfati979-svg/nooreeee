@@ -43,12 +43,16 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         document.head.appendChild(link);
       }
       if (!cachedUrTranslations) {
-        import('../i18n/translations.ur').then((mod) => {
-          cachedUrTranslations = mod.urTranslations;
-          if (!cancelled) {
-            setUrDict(mod.urTranslations);
-          }
-        });
+        import('../i18n/translations.ur')
+          .then((mod) => {
+            cachedUrTranslations = mod.urTranslations;
+            if (!cancelled) {
+              setUrDict(mod.urTranslations);
+            }
+          })
+          .catch(() => {
+            cachedUrTranslations = null;
+          });
       }
     }
 

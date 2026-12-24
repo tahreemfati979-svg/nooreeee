@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Gift, Sparkles, Star } from 'lucide-react';
 import { IMAGES } from '../data/products';
@@ -32,43 +32,6 @@ const LipShadeStudio = lazy(() =>
 );
 
 type CuratedTab = 'best' | 'new' | 'trending' | 'skincare' | 'favorites' | 'offers';
-type HeroSplitMode = 'chars' | 'words' | 'lines';
-
-interface ScrollCapsuleTrackProps {
-  idSuffix: string;
-  knobRef: React.RefObject<SVGRectElement | null>;
-  className?: string;
-}
-
-const ScrollCapsuleTrack: React.FC<ScrollCapsuleTrackProps> = ({
-  idSuffix,
-  knobRef,
-  className = 'w-14 h-[19px] sm:w-[72px] sm:h-6 shrink-0',
-}) => {
-  const trackGradId = `noore-track-${idSuffix}`;
-  const knobGradId = `noore-knob-${idSuffix}`;
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 186 62"
-      aria-hidden="true"
-      className={className}
-    >
-      <defs>
-        <linearGradient id={trackGradId} x1="47" y1="-80" x2="0" y2="99" gradientUnits="userSpaceOnUse">
-          <stop offset="0.2" stopColor="#7A233E" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#E8C57B" stopOpacity="0.55" />
-        </linearGradient>
-        <linearGradient id={knobGradId} x1="17" y1="30" x2="42" y2="80" gradientUnits="userSpaceOnUse">
-          <stop offset="0.15" stopColor="#7A233E" />
-          <stop offset="1" stopColor="#E8C57B" />
-        </linearGradient>
-      </defs>
-      <rect fill={`url(#${trackGradId})`} width="186" height="62" rx="31" />
-      <rect ref={knobRef} fill={`url(#${knobGradId})`} width="93" height="62" rx="31" />
-    </svg>
-  );
-};
 
 const HERO_MEDIA = {
   modelGlow: heroGlowImg,
@@ -147,106 +110,11 @@ export const HomePage: React.FC = () => {
   const [selectedSkinType, setSelectedSkinType] = useState<SkinType>('dry');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'ok' | 'err'>('idle');
-  const [heroSplitMode, setHeroSplitMode] = useState<HeroSplitMode>('chars');
   const pageRef = useRef<HTMLDivElement | null>(null);
   const heroBgRef = useRef<HTMLImageElement | null>(null);
   const heroSectionRef = useRef<HTMLElement | null>(null);
-  const heroHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const heroSplitRef = useRef<{
-    chars: Element[];
-    words: Element[];
-    lines: Element[];
-    revert: () => void;
-  } | null>(null);
-  const heroAnimRef = useRef<{ revert: () => void } | null>(null);
-  const heroKnobRef = useRef<SVGRectElement | null>(null);
-  const categoriesKnobRef = useRef<SVGRectElement | null>(null);
-  const bestsellersHeaderRef = useRef<HTMLDivElement | null>(null);
-  const bestsellersKnobRef = useRef<SVGRectElement | null>(null);
 
   useSplitTextReveal(pageRef, [language]);
-
-  const playHeroHeadingAnimation = useCallback(
-    async (mode: HeroSplitMode) => {
-      setHeroSplitMode(mode);
-
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (prefersReduced || !heroHeadingRef.current) return;
-
-      const [{ default: gsap }, { SplitText }] = await Promise.all([
-        import('gsap'),
-        import('gsap/SplitText'),
-      ]);
-      gsap.registerPlugin(SplitText);
-
-      if (!heroHeadingRef.current) return;
-
-      if (!heroSplitRef.current) {
-        heroSplitRef.current = SplitText.create(heroHeadingRef.current, {
-          type: language === 'ur' ? 'words,lines' : 'chars,words,lines',
-        });
-      }
-
-      const split = heroSplitRef.current;
-      heroAnimRef.current?.revert();
-
-      if (mode === 'chars') {
-        const targets = language === 'ur' ? split.words : split.chars;
-        heroAnimRef.current = gsap.from(targets, {
-          x: language === 'ur' ? -150 : 150,
-          opacity: 0,
-          duration: 0.7,
-          ease: 'power4',
-          stagger: 0.04,
-          clearProps: 'transform,opacity',
-        });
-      } else if (mode === 'words') {
-        heroAnimRef.current = gsap.from(split.words, {
-          y: -100,
-          opacity: 0,
-          rotation: 'random(-80, 80)',
-          duration: 0.7,
-          ease: 'back',
-          stagger: 0.15,
-          clearProps: 'transform,opacity',
-        });
-      } else {
-        heroAnimRef.current = gsap.from(split.lines, {
-          rotationX: -100,
-          transformOrigin: '50% 50% -160px',
-          opacity: 0,
-          duration: 0.8,
-          ease: 'power3',
-          stagger: 0.25,
-          clearProps: 'transform,opacity',
-        });
-      }
-    },
-    [language]
-  );
-
-  // Clean up any user-triggered SplitText instance on language change or unmount
-  useEffect(() => {
-    let lastWidth = typeof window !== 'undefined' ? window.innerWidth : 0;
-    const handleResize = () => {
-      if (window.innerWidth === lastWidth) return;
-      lastWidth = window.innerWidth;
-      heroAnimRef.current?.revert();
-      heroAnimRef.current = null;
-      heroSplitRef.current?.revert();
-      heroSplitRef.current = null;
-    };
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      heroAnimRef.current?.revert();
-      heroAnimRef.current = null;
-      heroSplitRef.current?.revert();
-      heroSplitRef.current = null;
-    };
-  }, [language]);
 
   // Attach subtle hero parallax lazily only on tablet/desktop viewports after first paint
   useEffect(() => {
@@ -282,19 +150,6 @@ export const HomePage: React.FC = () => {
             scrub: true,
           },
         });
-        if (heroKnobRef.current) {
-          gsap.to(heroKnobRef.current, {
-            duration: 1,
-            x: 93,
-            ease: 'expo.inOut',
-            scrollTrigger: {
-              trigger: heroSection,
-              start: 'top bottom',
-              end: 'bottom 40%',
-              toggleActions: 'play reverse play reverse',
-            },
-          });
-        }
       });
       revertCtx = () => ctx.revert();
     }, 350);
@@ -454,15 +309,6 @@ export const HomePage: React.FC = () => {
             </div>
             <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-[#161214]/92 via-[#161214]/54 to-[#161214]/15 rtl:bg-gradient-to-l" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#161214] via-[#161214]/25 to-[#161214]/55 sm:from-[#161214]/75 sm:via-transparent sm:to-[#161214]/35" />
-
-            {/* Subtle ScrollTrigger Capsule Indicator on Hero Image */}
-            <div className="absolute top-3.5 end-3.5 sm:top-6 sm:end-6 z-10 hidden sm:flex items-center gap-2 rounded-full bg-[#161214]/75 backdrop-blur-xs border border-[#E8C57B]/35 px-2.5 py-1.5">
-              <ScrollCapsuleTrack
-                idSuffix="hero"
-                knobRef={heroKnobRef}
-                className="w-12 h-4 shrink-0"
-              />
-            </div>
           </div>
 
           {/* Left-Side Hero Typography & CTA */}
@@ -472,46 +318,10 @@ export const HomePage: React.FC = () => {
                 {t.hero.kicker}
               </p>
 
-              <h1
-                ref={heroHeadingRef}
-                className="hero-split-heading font-display text-[32px] min-[375px]:text-[36px] min-[420px]:text-[40px] sm:text-6xl lg:text-[66px] font-medium text-[#FAF7F2] leading-[1.08] tracking-tight text-balance"
-              >
+              <h1 className="hero-split-heading font-display text-[32px] min-[375px]:text-[36px] min-[420px]:text-[40px] sm:text-6xl lg:text-[66px] font-medium text-[#FAF7F2] leading-[1.08] tracking-tight text-balance">
                 {t.hero.titleLine1}{' '}
                 <span className="italic text-[#E8C57B]">{t.hero.titleAccent}</span>
               </h1>
-
-              {/* Interactive SplitText Controls (#chars, #words, #lines) */}
-              <div
-                className="flex flex-wrap items-center gap-2 pt-0.5"
-                role="group"
-                aria-label={language === 'ur' ? 'ہیرو ہیڈنگ اینیمیشن' : 'Hero heading animation style'}
-              >
-                {(
-                  [
-                    { id: 'chars', labelEn: 'Characters', labelUr: 'حروف' },
-                    { id: 'words', labelEn: 'Words', labelUr: 'الفاظ' },
-                    { id: 'lines', labelEn: 'Lines', labelUr: 'سطور' },
-                  ] as const
-                ).map((item) => {
-                  const isActive = heroSplitMode === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      id={item.id}
-                      type="button"
-                      onClick={() => void playHeroHeadingAnimation(item.id)}
-                      aria-pressed={isActive}
-                      className={`rounded-lg px-3 py-1.5 min-h-[34px] text-[11px] font-semibold tracking-[0.08em] uppercase border transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-[#E8C57B] text-[#161214] border-[#E8C57B] shadow-sm'
-                          : 'bg-[#161214]/65 text-[#FAF7F2]/85 border-[#FAF7F2]/25 hover:border-[#E8C57B]/75 hover:text-[#E8C57B]'
-                      }`}
-                    >
-                      {language === 'ur' ? item.labelUr : item.labelEn}
-                    </button>
-                  );
-                })}
-              </div>
 
               <p className="text-[13.5px] min-[375px]:text-sm sm:text-base lg:text-lg text-[#FAF7F2]/88 leading-relaxed max-w-md">
                 {t.hero.subtitle}
@@ -589,10 +399,6 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      <DeferredSection minHeight={96} rootMargin="0px 0px">
-        <ScrollWaveDivider />
-      </DeferredSection>
-
       {/* Atelier Brand Campaign Film */}
       <DeferredSection anchorId="atelier-campaign-film" minHeight={580} rootMargin="0px 0px">
         <BrandCampaignVideo />
@@ -605,9 +411,6 @@ export const HomePage: React.FC = () => {
           className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8 scroll-mt-24"
         >
         <div className="space-y-2 text-center max-w-2xl mx-auto">
-          <div className="flex justify-center">
-            <ScrollCapsuleTrack idSuffix="categories" knobRef={categoriesKnobRef} />
-          </div>
           <h2 className="split font-display text-2xl sm:text-4xl font-semibold text-[#161214]">
             {t.home.categoriesHeading}
           </h2>
@@ -733,17 +536,11 @@ export const HomePage: React.FC = () => {
           className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8 scroll-mt-24"
         >
         <div className="flex flex-col gap-4 sm:gap-5">
-          <div
-            ref={bestsellersHeaderRef}
-            className="flex flex-col md:flex-row md:items-end justify-between gap-3"
-          >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div className="space-y-1.5 sm:space-y-2 max-w-xl">
-              <div className="flex items-center gap-2.5">
-                <ScrollCapsuleTrack idSuffix="bestsellers" knobRef={bestsellersKnobRef} />
-                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7A233E]">
-                  {language === 'ur' ? 'نور کی منتخب مصنوعات' : "noore'beauty Curated"}
-                </span>
-              </div>
+              <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#7A233E]">
+                {language === 'ur' ? 'نور کی منتخب مصنوعات' : "noore'beauty Curated"}
+              </span>
               <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#161214] text-balance">
                 {curatedHeadingCopy.heading}
               </h2>
