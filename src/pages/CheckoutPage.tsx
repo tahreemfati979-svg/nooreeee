@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { buildWhatsAppClickToChatUrl } from '../config/whatsapp';
 import { getSmallImageUrl } from '../utils/imageUtils';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LOYALTY_REWARDS, useStore } from '../context/StoreContext';
 import { OrderRecord } from '../types';
@@ -48,6 +49,7 @@ interface SavedCheckoutDraft {
 }
 
 export const CheckoutPage: React.FC = () => {
+  const { siteContent } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const {
     detailedCart,
@@ -177,8 +179,12 @@ export const CheckoutPage: React.FC = () => {
   );
 
   const whatsappUrl = useMemo(
-    () => buildWhatsAppClickToChatUrl(whatsappMessage),
-    [whatsappMessage]
+    () =>
+      buildWhatsAppClickToChatUrl(
+        whatsappMessage,
+        siteContent.contactInfo?.whatsappPhone || undefined
+      ),
+    [whatsappMessage, siteContent.contactInfo?.whatsappPhone]
   );
 
   useEffect(() => {
@@ -259,6 +265,34 @@ export const CheckoutPage: React.FC = () => {
       itemsCount: orderSnapshot.items.reduce((acc, i) => acc + i.quantity, 0),
       total: orderSnapshot.total,
     });
+
+    // Save real order record & customer profile in backend SQLite database
+    void fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderNumber: orderSnapshot.orderNumber,
+        customer: {
+          fullName: orderSnapshot.customer.fullName,
+          email: orderSnapshot.customer.email || '',
+          phone: orderSnapshot.customer.phone,
+          address: orderSnapshot.customer.address,
+          city: orderSnapshot.customer.city,
+          notes: orderSnapshot.customer.notes || '',
+        },
+        paymentMethod: 'cod',
+        couponCode: orderSnapshot.couponCode || '',
+        loyaltyDiscount: orderSnapshot.loyaltyDiscount,
+        items: orderSnapshot.items.map((item) => ({
+          productId: item.product.id,
+          shadeId: item.shade.id,
+          quantity: item.quantity,
+        })),
+      }),
+    }).catch(() => {
+      // WhatsApp flow remains usable even if transient network error occurs
+    });
+
     setHasReturnedFromWhatsApp(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

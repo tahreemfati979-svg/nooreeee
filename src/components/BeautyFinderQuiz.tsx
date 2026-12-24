@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, RotateCcw, Sparkles } from 'lucide-react';
-import { IMAGES, products } from '../data/products';
+import { IMAGES } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { Product } from '../types';
@@ -252,6 +253,7 @@ function scoreQuizMatch(
 }
 
 export const BeautyFinderQuiz: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const { addToCart, openQuickView, showToast } = useStore();
   const [stepIdx, setStepIdx] = useState(0);
@@ -266,7 +268,7 @@ export const BeautyFinderQuiz: React.FC = () => {
     return [...products]
       .sort((a, b) => scoreQuizMatch(b, answers) - scoreQuizMatch(a, answers))
       .slice(0, 3);
-  }, [answers, showResults]);
+  }, [answers, products, showResults]);
 
   const handleSelectOption = (optionId: string) => {
     const nextAnswers = { ...answers, [currentStep.key]: optionId };

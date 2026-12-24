@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Camera, Check, Heart, Minus, Plus, ShoppingBag, Sparkles, Star } from 'lucide-react';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
@@ -11,6 +11,7 @@ import { getResponsiveSrcSet, getSmallImageUrl } from '../utils/imageUtils';
 type DetailTab = 'description' | 'ingredients' | 'ritual';
 
 export const ProductDetailPage: React.FC = () => {
+  const { products } = useCatalog();
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { language, t, formatPrice } = useLanguage();
@@ -29,7 +30,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const product = useMemo(
     () => products.find((p) => p.slug === slug) || null,
-    [slug]
+    [products, slug]
   );
 
   const requestedShadeParam = searchParams.get('shade') || '';
@@ -169,7 +170,7 @@ export const ProductDetailPage: React.FC = () => {
           (p.isBestSeller || p.isNewArrival)
       ) || products.find((p) => p.id !== product.id) || null
     );
-  }, [product]);
+  }, [product, products]);
 
   // Complementary Complete Your Look (distinct from companion & main item)
   const completeLookProducts = useMemo(() => {
@@ -182,7 +183,7 @@ export const ProductDetailPage: React.FC = () => {
           p.parentGroup !== product.parentGroup
       )
       .slice(0, 2);
-  }, [bundleCompanion?.id, product]);
+  }, [bundleCompanion?.id, product, products]);
 
   // You May Also Love (same group / collection, excluding already-displayed ones)
   const youMayAlsoLove = useMemo(() => {
@@ -199,7 +200,7 @@ export const ProductDetailPage: React.FC = () => {
           (p.parentGroup === product.parentGroup || p.collection === product.collection)
       )
       .slice(0, 4);
-  }, [bundleCompanion, completeLookProducts, product]);
+  }, [bundleCompanion, completeLookProducts, product, products]);
 
   const recentlyViewedOthers = useMemo(() => {
     if (!product) return [];
@@ -208,7 +209,7 @@ export const ProductDetailPage: React.FC = () => {
       .map((id) => products.find((p) => p.id === id))
       .filter((p): p is (typeof products)[number] => Boolean(p))
       .slice(0, 4);
-  }, [product, recentlyViewed]);
+  }, [product, products, recentlyViewed]);
 
   if (!product) {
     return (

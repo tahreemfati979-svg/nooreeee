@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Minus, Plus, ShoppingBag, Sparkles, Trash2, Truck, X } from 'lucide-react';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { getSmallImageUrl } from '../utils/imageUtils';
 
 export const CartDrawer: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const {
     detailedCart,
@@ -58,7 +59,7 @@ export const CartDrawer: React.FC = () => {
     return products
       .filter((p) => !inCartProductIds.has(p.id) && (p.isBestSeller || p.isNewArrival))
       .slice(0, 3);
-  }, [inCartProductIds]);
+  }, [inCartProductIds, products]);
 
   const discountedSubtotal = Math.max(0, subtotal - discountAmount - loyaltyDiscountAmount);
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - discountedSubtotal);

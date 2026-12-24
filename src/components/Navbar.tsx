@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Heart, Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { Heart, Menu, Search, ShieldCheck, ShoppingBag, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { smoothScrollToTarget } from '../utils/smoothScroll';
+import { getCachedAdminSession } from '../utils/adminApi';
 import { LanguageSwitcher } from './LanguageSwitcher';
+
+const prefetchAdminRoute = () => {
+  void import('../pages/AdminLoginPage');
+};
 
 export const Navbar: React.FC = () => {
   const { language, t } = useLanguage();
@@ -92,8 +97,27 @@ export const Navbar: React.FC = () => {
           {t.brandName}
         </Link>
 
-        {/* Top-Right: Search Icon, Bag Icon with Live Count, Hamburger Menu */}
+        {/* Top-Right: Admin Panel, Search Icon, Bag Icon with Live Count, Hamburger Menu */}
         <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
+          <Link
+            to={getCachedAdminSession()?.authenticated ? '/admin' : '/admin/login'}
+            onMouseEnter={prefetchAdminRoute}
+            onFocus={prefetchAdminRoute}
+            onTouchStart={prefetchAdminRoute}
+            aria-label={language === 'ur' ? 'ایڈمن پینل' : 'Admin Panel'}
+            title={language === 'ur' ? 'ایڈمن پینل' : 'Admin Panel'}
+            className={`min-h-[40px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 ${
+              isHomeHeroTop
+                ? 'border border-white/35 bg-white/10 text-[#FAF7F2] hover:bg-white/20 hover:border-[#E8C57B] hover:text-[#E8C57B] backdrop-blur-xs focus-visible:outline-[#E8C57B]'
+                : 'border border-[#D4CFC7] bg-white/85 text-[#161214] hover:border-[#7A233E] hover:bg-[#F6ECF0] hover:text-[#7A233E] focus-visible:outline-[#7A233E]'
+            }`}
+          >
+            <ShieldCheck className="w-[16px] h-[16px] stroke-[1.9] shrink-0" />
+            <span className="hidden sm:inline">
+              {language === 'ur' ? 'ایڈمن پینل' : 'Admin Panel'}
+            </span>
+          </Link>
+
           <button
             type="button"
             onClick={openSearch}
@@ -221,6 +245,21 @@ export const Navbar: React.FC = () => {
                     <span>{t.nav.bag}</span>
                   </span>
                   <span className="text-xs text-[#524B4E] tabular-nums">({cartCount})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onMouseEnter={prefetchAdminRoute}
+                  onFocus={prefetchAdminRoute}
+                  onClick={() =>
+                    handleDrawerNavigate(
+                      getCachedAdminSession()?.authenticated ? '/admin' : '/admin/login'
+                    )
+                  }
+                  className="mt-1 text-start py-2.5 px-3.5 rounded-xl text-sm font-semibold text-[#161214] border border-[#D4CFC7] bg-white hover:bg-[#F6ECF0] hover:border-[#7A233E] hover:text-[#7A233E] flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#7A233E]" />
+                  <span>{language === 'ur' ? 'ایڈمن پینل' : 'Admin Panel'}</span>
                 </button>
               </nav>
             </div>

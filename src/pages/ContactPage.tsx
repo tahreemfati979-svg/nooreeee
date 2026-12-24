@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { ChevronDown, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { WHATSAPP_CONFIG } from '../config/whatsapp';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ScrollWaveDivider } from '../components/ShapeOverlaysWave';
 
 export const ContactPage: React.FC = () => {
+  const { siteContent } = useCatalog();
   const { language, t } = useLanguage();
+  const contact = siteContent.contactInfo;
+  const displayPhone = contact?.displayPhone || WHATSAPP_CONFIG.displayPhone;
+  const waPhone = contact?.whatsappPhone || WHATSAPP_CONFIG.businessPhone;
+  const ownerName = contact?.ownerName?.[language] || WHATSAPP_CONFIG.ownerName[language];
+  const contactEmail = contact?.email || 'concierge@noorebeauty.com';
+  const contactAddress = contact?.address?.[language] || t.contact.addressValue;
+  const contactHours = contact?.hours?.[language] || t.contact.hoursValue;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -142,7 +151,7 @@ export const ContactPage: React.FC = () => {
               <Mail className="w-4 h-4 text-[#7A233E] mt-1 shrink-0" />
               <div className="min-w-0">
                 <p className="font-bold text-[#161214]">{t.contact.emailTitle}</p>
-                <p className="text-[#2F2A2C] break-all">concierge@noorebeauty.com</p>
+                <p className="text-[#2F2A2C] break-all">{contactEmail}</p>
               </div>
             </div>
 
@@ -151,16 +160,16 @@ export const ContactPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="font-bold text-[#161214]">{t.contact.phoneTitle}</p>
                 <a
-                  href={`https://wa.me/${WHATSAPP_CONFIG.businessPhone}`}
+                  href={`https://wa.me/${waPhone}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   dir="ltr"
                   className="text-[#161214] font-semibold hover:text-[#7A233E] underline tabular-nums inline-block py-0.5"
                 >
-                  {WHATSAPP_CONFIG.displayPhone}
+                  {displayPhone}
                 </a>
                 <p className="text-xs font-medium text-[#7A233E] mt-0.5">
-                  {WHATSAPP_CONFIG.ownerName[language]}
+                  {ownerName}
                 </p>
               </div>
             </div>
@@ -169,7 +178,7 @@ export const ContactPage: React.FC = () => {
               <MapPin className="w-4 h-4 text-[#7A233E] mt-1 shrink-0" />
               <div className="min-w-0">
                 <p className="font-bold text-[#161214]">{t.contact.addressTitle}</p>
-                <p className="text-[#2F2A2C]">{t.contact.addressValue}</p>
+                <p className="text-[#2F2A2C]">{contactAddress}</p>
               </div>
             </div>
 
@@ -177,7 +186,7 @@ export const ContactPage: React.FC = () => {
               <Clock className="w-4 h-4 text-[#7A233E] mt-1 shrink-0" />
               <div className="min-w-0">
                 <p className="font-bold text-[#161214]">{t.contact.hoursTitle}</p>
-                <p className="text-[#2F2A2C]">{t.contact.hoursValue}</p>
+                <p className="text-[#2F2A2C]">{contactHours}</p>
               </div>
             </div>
           </div>

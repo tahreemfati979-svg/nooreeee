@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { products } from '../data/products';
+import { useCatalog } from './CatalogContext';
 import {
   CartItem,
   LocalOrderSummary,
@@ -170,7 +170,7 @@ const COUPON_KEY = 'ln_coupon_v1';
 const LOYALTY_KEY = 'ln_loyalty_v1';
 const ORDERS_KEY = 'ln_orders_v1';
 
-const VALID_COUPONS: Record<string, number> = {
+const FALLBACK_COUPONS: Record<string, number> = {
   NOORE15: 0.15,
   LUMIERE15: 0.15,
   GLOW20: 0.2,
@@ -187,9 +187,6 @@ const DEFAULT_LOYALTY: LoyaltyState = {
   claimedNewsletterBonus: false,
   history: [],
 };
-
-const VALID_PRODUCT_IDS = new Set(products.map((p) => p.id));
-const PRODUCTS_BY_ID = new Map(products.map((p) => [p.id, p]));
 
 const FALLBACK_SHADE: ShadeOption = {
   id: 'default',
@@ -221,7 +218,7 @@ function resolveProductShade(product: Product, rawShadeId?: string): ShadeOption
 
 const MAX_CART_QTY = 99;
 
-function normalizeCartList(rawList: unknown): CartItem[] {
+function normalizeCartList(rawList: unknown, productsById: Map<string, Product>): CartItem[] {
   if (!Array.isArray(rawList)) return [];
   const merged = new Map<string, CartItem>();
   for (const entry of rawList) {
@@ -229,14 +226,14 @@ function normalizeCartList(rawList: unknown): CartItem[] {
       !entry ||
       typeof entry !== 'object' ||
       typeof (entry as CartItem).productId !== 'string' ||
-      !VALID_PRODUCT_IDS.has((entry as CartItem).productId) ||
+      !productsById.has((entry as CartItem).productId) ||
       typeof (entry as CartItem).quantity !== 'number' ||
       !Number.isFinite((entry as CartItem).quantity) ||
       (entry as CartItem).quantity <= 0
     ) {
       continue;
     }
-    const product = PRODUCTS_BY_ID.get((entry as CartItem).productId);
+    const product = productsById.get((entry as CartItem).productId);
     if (!product) continue;
     const shade = resolveProductShade(product, (entry as CartItem).shadeId);
     const key = `${product.id}::${shade.id}`;
@@ -255,7 +252,7 @@ function normalizeStoredReviews(raw: unknown): Record<string, ReviewItem[]> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const result: Record<string, ReviewItem[]> = {};
   for (const [productId, list] of Object.entries(raw as Record<string, unknown>)) {
-    if (!VALID_PRODUCT_IDS.has(productId) || !Array.isArray(list)) continue;
+    if (!Array.isArray(list)) continue;
     const validReviews = list.filter((item): item is ReviewItem => {
       if (!item || typeof item !== 'object') return false;
       const rev = item as Partial<ReviewItem>;
@@ -324,15 +321,65 @@ function normalizeStoredOrders(raw: unknown): LocalOrderSummary[] {
 }
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { products: liveProducts, siteContent, isLoaded: isCatalogLoaded } = useCatalog();
+
+  const productsById = useMemo(
+    () => new Map(liveProducts.map((p) => [p.id, p])),
+    [liveProducts]
+  );
+
+  const productsByIdRef = useRef(productsById);
+  useEffect(() => {
+    productsByIdRef.current = productsById;
+  }, [productsById]);
+
+  const activeCoupons = useMemo<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    if (siteContent.offers && siteContent.offers.length > 0) {
+      for (const offer of siteContent.offers) {
+        if (offer.isActive && offer.code) {
+          map[offer.code.trim().toUpperCase()] = offer.discountPercent / 100;
+        }
+      }
+      return map;
+    }
+    return FALLBACK_COUPONS;
+  }, [siteContent.offers]);
+
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const raw = localStorage.getItem(CART_KEY);
       if (!raw) return [];
-      return normalizeCartList(JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter(
+            (e): e is CartItem =>
+              Boolean(
+                e &&
+                  typeof e === 'object' &&
+                  typeof e.productId === 'string' &&
+                  typeof e.quantity === 'number' &&
+                  Number.isFinite(e.quantity) &&
+                  e.quantity > 0
+              )
+          )
+        : [];
     } catch {
       return [];
     }
   });
+
+  // Reconcile cart entries once live catalog finishes loading (removes deleted/unavailable items)
+  useEffect(() => {
+    if (!isCatalogLoaded) return;
+    setCart((prev) => {
+      const normalized = normalizeCartList(prev, productsById);
+      if (normalized.length === prev.length && normalized.every((n, i) => n.productId === prev[i]?.productId && n.shadeId === prev[i]?.shadeId && n.quantity === prev[i]?.quantity)) {
+        return prev;
+      }
+      return normalized;
+    });
+  }, [isCatalogLoaded, productsById]);
 
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
@@ -340,7 +387,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter((id): id is string => typeof id === 'string' && VALID_PRODUCT_IDS.has(id));
+      return parsed.filter((id): id is string => typeof id === 'string');
     } catch {
       return [];
     }
@@ -352,9 +399,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((id): id is string => typeof id === 'string' && VALID_PRODUCT_IDS.has(id))
-        .slice(0, 8);
+      return parsed.filter((id): id is string => typeof id === 'string').slice(0, 8);
     } catch {
       return [];
     }
@@ -371,8 +416,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [couponCode, setCouponCode] = useState<string>(() => {
     try {
-      const raw = (localStorage.getItem(COUPON_KEY) || '').trim().toUpperCase();
-      return VALID_COUPONS[raw] ? raw : '';
+      return (localStorage.getItem(COUPON_KEY) || '').trim().toUpperCase();
     } catch {
       return '';
     }
@@ -440,7 +484,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setCart([]);
           return;
         }
-        setCart(normalizeCartList(JSON.parse(e.newValue)));
+        setCart(normalizeCartList(JSON.parse(e.newValue), productsByIdRef.current));
       } catch {
         setCart([]);
       }
@@ -733,7 +777,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addToCart = useCallback(
     (productId: string, shadeId?: string, quantity = 1, openDrawer = true) => {
-      const product = PRODUCTS_BY_ID.get(productId);
+      const product = productsByIdRef.current.get(productId);
       if (!product || !Number.isFinite(quantity) || quantity <= 0) return;
       const safeQty = Math.min(MAX_CART_QTY, Math.max(1, Math.round(quantity)));
       const targetShade = resolveProductShade(product, shadeId).id;
@@ -763,7 +807,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const removeFromCart = useCallback((productId: string, shadeId: string) => {
-    const product = PRODUCTS_BY_ID.get(productId);
+    const product = productsByIdRef.current.get(productId);
     const cleanShadeId = typeof shadeId === 'string' ? shadeId.trim() : '';
     const canonicalTarget =
       product && cleanShadeId ? resolveProductShade(product, cleanShadeId).id : cleanShadeId;
@@ -791,7 +835,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
       const nextQty = Math.min(MAX_CART_QTY, Math.round(quantity));
-      const product = PRODUCTS_BY_ID.get(productId);
+      const product = productsByIdRef.current.get(productId);
       const cleanShadeId = typeof shadeId === 'string' ? shadeId.trim() : '';
       const canonicalTarget = product
         ? resolveProductShade(product, cleanShadeId).id
@@ -845,20 +889,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const recordProductView = useCallback((productId: string) => {
-    if (!VALID_PRODUCT_IDS.has(productId)) return;
+    if (!productsByIdRef.current.has(productId)) return;
     setRecentlyViewed((prev) => [productId, ...prev.filter((id) => id !== productId)].slice(0, 8));
   }, []);
 
   const isInWishlist = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
 
-  const applyCoupon = useCallback((rawCode: string): boolean => {
-    const normalized = rawCode.trim().toUpperCase();
-    if (VALID_COUPONS[normalized]) {
-      setCouponCode(normalized);
-      return true;
-    }
-    return false;
-  }, []);
+  const applyCoupon = useCallback(
+    (rawCode: string): boolean => {
+      const normalized = rawCode.trim().toUpperCase();
+      if (activeCoupons[normalized]) {
+        setCouponCode(normalized);
+        return true;
+      }
+      return false;
+    },
+    [activeCoupons]
+  );
 
   const clearCoupon = useCallback(() => {
     setCouponCode('');
@@ -867,7 +914,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const detailedCart = useMemo<DetailedCartItem[]>(() => {
     const merged = new Map<string, DetailedCartItem>();
     for (const item of cart) {
-      const product = PRODUCTS_BY_ID.get(item.productId);
+      const product = productsById.get(item.productId);
       if (!product) continue;
       const shade = resolveProductShade(product, item.shadeId);
       const key = `${product.id}::${shade.id}`;
@@ -879,7 +926,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     }
     return Array.from(merged.values());
-  }, [cart]);
+  }, [cart, productsById]);
 
   const cartCount = useMemo(
     () => detailedCart.reduce((acc, item) => acc + item.quantity, 0),
@@ -891,7 +938,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [detailedCart]
   );
 
-  const discountRate = couponCode ? VALID_COUPONS[couponCode] || 0 : 0;
+  const discountRate = couponCode ? activeCoupons[couponCode] || 0 : 0;
   const discountAmount = Math.round(subtotal * discountRate);
   const activeLoyaltyReward = useMemo(
     () =>
@@ -905,22 +952,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ? Math.min(afterPromo, activeLoyaltyReward.discountAmount)
     : 0;
   const discountedSubtotal = Math.max(0, afterPromo - loyaltyDiscountAmount);
-  const freeShippingThreshold = loyalty.isEnrolled ? currentTier.freeShippingAt : 3500;
+  const baseFreeShipping = siteContent.storeSettings?.freeShippingThreshold ?? 3500;
+  const baseShippingFee = siteContent.storeSettings?.shippingFee ?? 200;
+  const freeShippingThreshold = loyalty.isEnrolled
+    ? Math.min(baseFreeShipping, currentTier.freeShippingAt)
+    : baseFreeShipping;
   const shippingCost =
     subtotal === 0
       ? 0
       : freeShippingThreshold === 0 || discountedSubtotal >= freeShippingThreshold
       ? 0
-      : 200;
+      : baseShippingFee;
   const total = discountedSubtotal + shippingCost;
 
   const getProductReviews = useCallback(
     (productId: string): ReviewItem[] => {
-      const base = PRODUCTS_BY_ID.get(productId)?.reviews || [];
+      const base = productsById.get(productId)?.reviews || [];
       const extra = customReviews[productId] || [];
-      return [...extra, ...base];
+      // Deduplicate by id in case optimistic review was persisted into live product
+      const seen = new Set<string>();
+      return [...extra, ...base].filter((r) => {
+        if (seen.has(r.id)) return false;
+        seen.add(r.id);
+        return true;
+      });
     },
-    [customReviews]
+    [customReviews, productsById]
   );
 
   const addProductReview = useCallback(
@@ -936,6 +993,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...prev,
         [productId]: [newReview, ...(prev[productId] || [])],
       }));
+      void fetch(`/api/products/${encodeURIComponent(productId)}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          author: review.author,
+          location: review.location,
+          rating: review.rating,
+          comment: review.comment,
+          photo: review.photo,
+        }),
+      }).catch(() => {
+        // Optimistic local review remains saved
+      });
       setLoyalty((prev) => {
         if (!prev.isEnrolled) return prev;
         const reviewPoints = 50;

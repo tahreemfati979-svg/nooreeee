@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Heart } from 'lucide-react';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { LayeredProductGrid } from '../components/LayeredProductGrid';
 import { ProductCard } from '../components/ProductCard';
 
 export const WishlistPage: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t } = useLanguage();
   const { wishlist } = useStore();
 

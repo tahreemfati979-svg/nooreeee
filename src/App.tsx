@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, lazy, ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { LanguageProvider } from './context/LanguageContext';
+import { CatalogProvider, useCatalog } from './context/CatalogContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Navbar } from './components/Navbar';
 import { SeoManager } from './components/SeoManager';
@@ -32,6 +33,12 @@ const WishlistPage = lazy(() =>
 );
 const LoyaltyPage = lazy(() =>
   import('./pages/LoyaltyPage').then((m) => ({ default: m.LoyaltyPage }))
+);
+const AdminLoginPage = lazy(() =>
+  import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
 
 // Lazy-load modals & drawers only once opened by user interaction
@@ -161,12 +168,28 @@ const DeferredOverlays: React.FC = () => {
   );
 };
 
+const AnnouncementTicker: React.FC = () => {
+  const { siteContent } = useCatalog();
+  const { language } = useLanguage();
+  const { pathname } = useLocation();
+  if (pathname === '/' || !siteContent.announcement?.enabled) return null;
+  const text = siteContent.announcement.text[language] || siteContent.announcement.text.en;
+  if (!text) return null;
+  return (
+    <div className="bg-[#7A233E] text-[#FAF7F2] text-[11px] font-medium text-center px-4 py-1.5 tracking-wide">
+      {text}
+    </div>
+  );
+};
+
 const AppShell: React.FC = () => {
   const { pathname } = useLocation();
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const isHome = pathname === '/';
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (isAdminRoute) return;
     const el = contentRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     let lastHeight = Math.round(el.getBoundingClientRect().height);
@@ -179,7 +202,23 @@ const AppShell: React.FC = () => {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [isAdminRoute]);
+
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-screen bg-[#FAF7F2] text-[#161214]">
+        <RouteErrorBoundary>
+          <Suspense fallback={<PageLoaderFallback />}>
+            <Routes>
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin/*" element={<AdminDashboardPage />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#161214]">
@@ -191,6 +230,7 @@ const AppShell: React.FC = () => {
           className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#161214]"
         >
           <main className={`flex-1 ${isHome ? '' : 'pt-[54px] sm:pt-16'}`}>
+            <AnnouncementTicker />
             <RouteErrorBoundary>
               <Suspense fallback={<PageLoaderFallback />}>
                 <Routes>
@@ -225,13 +265,15 @@ const AppShell: React.FC = () => {
 export default function App() {
   return (
     <LanguageProvider>
-      <StoreProvider>
-        <BrowserRouter>
-          <SeoManager />
-          <ScrollToTop />
-          <AppShell />
-        </BrowserRouter>
-      </StoreProvider>
+      <CatalogProvider>
+        <StoreProvider>
+          <BrowserRouter>
+            <SeoManager />
+            <ScrollToTop />
+            <AppShell />
+          </BrowserRouter>
+        </StoreProvider>
+      </CatalogProvider>
     </LanguageProvider>
   );
 }

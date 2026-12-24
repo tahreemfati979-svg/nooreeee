@@ -25,9 +25,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
-import { products as catalogProducts } from '../data/products';
 import { getSmallImageUrl } from '../utils/imageUtils';
 import { smoothScrollToTarget } from '../utils/smoothScroll';
 import type { LocalizedText, SkinType } from '../types';
@@ -707,6 +707,7 @@ const ProductCardWidget: React.FC<ProductCardWidgetProps> = ({
 export const ShoppingAssistant: React.FC<{ defaultOpen?: boolean }> = ({
   defaultOpen = false,
 }) => {
+  const { products: catalogProducts } = useCatalog();
   const { language, isRtl, setLanguage, formatPrice } = useLanguage();
   const {
     detailedCart,

@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Search, Sparkles, X } from 'lucide-react';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { getSmallImageUrl } from '../utils/imageUtils';
 
 export const SearchModal: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const { isSearchOpen, closeSearch } = useStore();
   const [query, setQuery] = useState('');
@@ -38,7 +39,7 @@ export const SearchModal: React.FC = () => {
         p.subtitle.en.toLowerCase().includes(q) ||
         p.subtitle.ur.includes(q) ||
         p.ingredients.en.toLowerCase().includes(q) ||
-        t.categories[p.category].toLowerCase().includes(q) ||
+        (t.categories[p.category] || p.category).toLowerCase().includes(q) ||
         p.skinTypes.some(
           (st) =>
             st.includes(q) ||
@@ -53,7 +54,7 @@ export const SearchModal: React.FC = () => {
             s.finish.toLowerCase().includes(q)
         )
     );
-  }, [query, t.categories, t.skinTypes]);
+  }, [products, query, t.categories, t.skinTypes]);
 
   const handleSelect = (path: string) => {
     closeSearch();

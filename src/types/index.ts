@@ -94,6 +94,9 @@ export interface Product {
   isSkincareEssential?: boolean;
   isCustomerFavorite?: boolean;
   isSpecialOffer?: boolean;
+  stock?: number;
+  lowStockThreshold?: number;
+  isAvailable?: boolean;
   collection: 'velvet-rose' | 'golden-nectar' | 'silk-atelier';
   reviews: ReviewItem[];
 }
@@ -153,14 +156,6 @@ export interface LoyaltyReward {
   subtitle: LocalizedText;
 }
 
-export interface LoyaltyTransaction {
-  id: string;
-  date: string;
-  description: LocalizedText;
-  points: number;
-  type: 'earn' | 'redeem';
-}
-
 export interface LoyaltyState {
   isEnrolled: boolean;
   memberName: string;
@@ -172,3 +167,171 @@ export interface LoyaltyState {
   claimedNewsletterBonus: boolean;
   history: LoyaltyTransaction[];
 }
+
+export interface LoyaltyTransaction {
+  id: string;
+  date: string;
+  description: LocalizedText;
+  points: number;
+  type: 'earn' | 'redeem';
+}
+
+export type ManagedOrderStatus =
+  | 'pending'
+  | 'awaiting_verification'
+  | 'confirmed'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export type ManagedPaymentStatus = 'pending' | 'paid' | 'refunded';
+
+export interface CategoryRecord {
+  slug: string;
+  parentGroup: 'makeup' | 'skincare' | 'beauty-accessories';
+  name: LocalizedText;
+  description: LocalizedText;
+  image: string;
+  sortOrder: number;
+  isActive: boolean;
+  productCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PromoBannerItem {
+  id: string;
+  kicker: LocalizedText;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  ctaLabel: LocalizedText;
+  ctaLink: string;
+  image: string;
+  isActive: boolean;
+}
+
+export interface FeaturedCollectionItem {
+  id: 'velvet-rose' | 'golden-nectar' | 'silk-atelier' | string;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  image: string;
+  ctaLink: string;
+  isActive: boolean;
+}
+
+export interface SiteOfferItem {
+  id: string;
+  code: string;
+  discountPercent: number;
+  label: LocalizedText;
+  description: LocalizedText;
+  isActive: boolean;
+}
+
+export interface SiteContentConfig {
+  announcement: {
+    enabled: boolean;
+    text: LocalizedText;
+    link: string;
+  };
+  hero: {
+    kicker: LocalizedText;
+    title: LocalizedText;
+    subtitle: LocalizedText;
+    ctaLabel: LocalizedText;
+    ctaLink: string;
+    image: string;
+  };
+  promoBanners: PromoBannerItem[];
+  featuredCollections: FeaturedCollectionItem[];
+  offers: SiteOfferItem[];
+  contactInfo: {
+    storeName: LocalizedText;
+    ownerName: LocalizedText;
+    whatsappPhone: string;
+    displayPhone: string;
+    email: string;
+    address: LocalizedText;
+    hours: LocalizedText;
+  };
+  storeSettings: {
+    currency: string;
+    shippingFee: number;
+    freeShippingThreshold: number;
+    lowStockDefaultThreshold: number;
+    maintenanceMode: boolean;
+  };
+}
+
+export interface ManagedOrderItem {
+  productId: string;
+  productName: LocalizedText;
+  slug: string;
+  shadeId: string;
+  shadeName: LocalizedText;
+  shadeCode?: string;
+  shadeHex?: string;
+  image?: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface ManagedOrderRecord {
+  id: string;
+  orderNumber: string;
+  customerId: string | null;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  city: string;
+  postalCode: string;
+  notes: string;
+  paymentMethod: 'cod' | 'card' | 'bank';
+  paymentStatus: ManagedPaymentStatus;
+  status: ManagedOrderStatus;
+  items: ManagedOrderItem[];
+  subtotal: number;
+  discount: number;
+  loyaltyDiscount: number;
+  shipping: number;
+  total: number;
+  couponCode: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  notes: string;
+  ordersCount: number;
+  totalSpent: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActivityLogItem {
+  id: number;
+  actorEmail: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  summary: string;
+  createdAt: string;
+}
+
+export interface UploadedMediaItem {
+  id: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  url: string;
+  createdAt: string;
+}
+

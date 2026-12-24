@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Instagram, Mail, MessageCircle } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { WHATSAPP_CONFIG, buildWhatsAppClickToChatUrl } from '../config/whatsapp';
 
 export const Footer: React.FC = () => {
+  const { siteContent } = useCatalog();
   const { language, t } = useLanguage();
   const { openLegalDoc, loyalty, claimLoyaltyBonus, showToast } = useStore();
   const [footerEmail, setFooterEmail] = useState('');
   const [footerSubStatus, setFooterSubStatus] = useState<'idle' | 'ok' | 'err'>('idle');
+  const contactPhone = siteContent.contactInfo?.whatsappPhone || WHATSAPP_CONFIG.businessPhone;
+  const contactDisplayPhone = siteContent.contactInfo?.displayPhone || WHATSAPP_CONFIG.displayPhone;
+  const contactEmail = siteContent.contactInfo?.email || 'concierge@noorebeauty.com';
 
   const handleFooterNewsletter = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +85,7 @@ export const Footer: React.FC = () => {
             {/* Social / Contact Quick Icons */}
             <div className="flex items-center gap-3 pt-1">
               <a
-                href={buildWhatsAppClickToChatUrl(whatsappGreeting)}
+                href={buildWhatsAppClickToChatUrl(whatsappGreeting, contactPhone)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp Concierge"
@@ -89,7 +94,7 @@ export const Footer: React.FC = () => {
                 <MessageCircle className="w-4 h-4" />
               </a>
               <a
-                href="mailto:concierge@noorebeauty.com"
+                href={`mailto:${contactEmail}`}
                 aria-label="Email Concierge"
                 className="w-9 h-9 rounded-full border border-white/20 flex items-center justify-center text-[#E5E2DC] hover:border-[#E8C57B] hover:text-[#E8C57B] transition-colors"
               >
@@ -205,15 +210,15 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
-                  href={buildWhatsAppClickToChatUrl(whatsappGreeting)}
+                  href={buildWhatsAppClickToChatUrl(whatsappGreeting, contactPhone)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-[#25D366] transition-colors inline-block py-0.5 tabular-nums"
                 >
-                  WhatsApp: {WHATSAPP_CONFIG.displayPhone}
+                  WhatsApp: {contactDisplayPhone}
                 </a>
               </li>
-              <li className="text-[#E8C57B] pt-1 font-medium break-words">concierge@noorebeauty.com</li>
+              <li className="text-[#E8C57B] pt-1 font-medium break-words">{contactEmail}</li>
             </ul>
           </div>
         </div>

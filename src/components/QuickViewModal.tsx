@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Check, Heart, Minus, Plus, ShoppingBag, Star, X } from 'lucide-react';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { getResponsiveSrcSet, getSmallImageUrl } from '../utils/imageUtils';
 
 export const QuickViewModal: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const {
     quickViewProductId,

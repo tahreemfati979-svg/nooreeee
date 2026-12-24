@@ -1,10 +1,12 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsAppClickToChatUrl } from '../config/whatsapp';
 
 export const WhatsAppFloat: React.FC = () => {
+  const { siteContent } = useCatalog();
   const { language } = useLanguage();
   const { isCartDrawerOpen, isSearchOpen, quickViewProductId, legalDoc } = useStore();
 
@@ -18,7 +20,10 @@ export const WhatsAppFloat: React.FC = () => {
       ? "السلام علیکم! مجھے نورِ بیوٹی کی مصنوعات یا شیڈ کے انتخاب میں رہنمائی درکار ہے۔"
       : "Hi! I'm browsing noore'beauty and would love help choosing the right products or shades.";
 
-  const href = buildWhatsAppClickToChatUrl(defaultGreeting);
+  const href = buildWhatsAppClickToChatUrl(
+    defaultGreeting,
+    siteContent.contactInfo?.whatsappPhone || undefined
+  );
 
   return (
     <a

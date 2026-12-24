@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleAssistantChat } from './server/assistant.ts';
 import type { AssistantAppState, ChatHistoryTurn } from './server/assistant.ts';
-import { products } from './src/data/products.ts';
+import { adminRouter, publicCatalogRouter } from './server/adminRoutes.ts';
+import { UPLOADS_DIR, getAllProducts, getDb } from './server/db.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -90,6 +91,12 @@ function sanitizeAppState(raw: unknown): AssistantAppState {
 }
 
 async function startServer() {
+  // Initialize SQLite database & seed default catalog/settings idempotently
+  getDb();
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+
   const app = express();
   const port = Number(process.env.PORT) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
@@ -110,9 +117,27 @@ async function startServer() {
 
   app.use(express.json({ limit: '1mb' }));
 
+  // Serve persistent admin-uploaded images safely (nosniff, no HTML execution)
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, {
+      maxAge: '7d',
+      etag: true,
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      },
+    })
+  );
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  // Public storefront catalog, orders & reviews API
+  app.use('/api', publicCatalogRouter);
+
+  // Protected admin dashboard & authentication API
+  app.use('/api/admin', adminRouter);
 
   // Dynamic robots.txt with resolved Sitemap URL
   app.get('/robots.txt', (req, res) => {
@@ -120,11 +145,11 @@ async function startServer() {
     res.type('text/plain');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(
-      `User-agent: *\nAllow: /\nDisallow: /cart\nDisallow: /checkout\n\nSitemap: ${baseUrl}/sitemap.xml\n`
+      `User-agent: *\nAllow: /\nDisallow: /cart\nDisallow: /checkout\nDisallow: /admin\nDisallow: /admin/login\n\nSitemap: ${baseUrl}/sitemap.xml\n`
     );
   });
 
-  // Dynamic XML Sitemap covering all core pages + 56 catalog products
+  // Dynamic XML Sitemap covering core pages + live available catalog products
   app.get('/sitemap.xml', (req, res) => {
     const baseUrl = getBaseUrl(req);
     const today = new Date().toISOString().split('T')[0];
@@ -136,12 +161,13 @@ async function startServer() {
       { path: '/contact', priority: '0.6', changefreq: 'monthly' },
     ];
 
+    const liveProducts = getAllProducts({ onlyAvailable: true });
     const urls = [
       ...staticPaths.map(
         (u) =>
           `  <url><loc>${escapeXml(`${baseUrl}${u.path}`)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
       ),
-      ...products.map(
+      ...liveProducts.map(
         (p) =>
           `  <url><loc>${escapeXml(`${baseUrl}/product/${encodeURIComponent(p.slug)}`)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`
       ),

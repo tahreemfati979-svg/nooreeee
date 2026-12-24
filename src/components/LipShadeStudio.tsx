@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Heart, ShoppingBag, Sparkles, Star } from 'lucide-react';
-import { IMAGES, products } from '../data/products';
+import { IMAGES } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { FinishType, Product, ShadeOption } from '../types';
@@ -152,6 +153,7 @@ function getSwatchTextureStyle(finish: FinishType, color: string, shadeId: strin
 }
 
 export const LipShadeStudio: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const { addToCart, toggleWishlist, isInWishlist, showToast } = useStore();
 
@@ -181,7 +183,7 @@ export const LipShadeStudio: React.FC = () => {
       }
     }
     return list;
-  }, []);
+  }, [products]);
 
   const filteredEntries = useMemo(() => {
     if (categoryFilter === 'all') return allEntries;

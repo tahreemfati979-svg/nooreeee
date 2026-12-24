@@ -1,7 +1,8 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Gift, Sparkles, Star } from 'lucide-react';
-import { IMAGES, products } from '../data/products';
+import { IMAGES } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { DeferredSection } from '../components/DeferredSection';
@@ -139,6 +140,7 @@ const testimonials = [
 ];
 
 export const HomePage: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t } = useLanguage();
   const { loyalty, claimLoyaltyBonus, showToast, recentlyViewed } = useStore();
   const [activeTab, setActiveTab] = useState<CuratedTab>('best');
@@ -316,7 +318,7 @@ export const HomePage: React.FC = () => {
     return products
       .filter((p) => p.isSpecialOffer || (p.originalPrice && p.originalPrice > p.price))
       .slice(0, 8);
-  }, [activeTab]);
+  }, [activeTab, products]);
 
   const curatedHeadingCopy = useMemo(() => {
     if (activeTab === 'trending')
@@ -338,7 +340,7 @@ export const HomePage: React.FC = () => {
     return products
       .filter((p) => p.allSkinTypesSuitable || p.skinTypes.includes(selectedSkinType))
       .slice(0, 4);
-  }, [selectedSkinType]);
+  }, [products, selectedSkinType]);
 
   const routineProducts = useMemo(
     () =>
@@ -346,7 +348,7 @@ export const HomePage: React.FC = () => {
         const prod = products.find((p) => p.id === step.id);
         return prod ? { ...step, product: prod } : null;
       }).filter((x): x is { step: string; id: string; label: { en: string; ur: string }; product: (typeof products)[number] } => Boolean(x)),
-    []
+    [products]
   );
 
   const recentProducts = useMemo(
@@ -355,7 +357,7 @@ export const HomePage: React.FC = () => {
         .map((id) => products.find((p) => p.id === id))
         .filter((p): p is (typeof products)[number] => Boolean(p))
         .slice(0, 4),
-    [recentlyViewed]
+    [products, recentlyViewed]
   );
 
   const shopByCategoryCards = [

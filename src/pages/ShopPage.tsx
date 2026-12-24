@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, Sparkles, Tag, X } from 'lucide-react';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { LayeredProductGrid } from '../components/LayeredProductGrid';
 import { ProductCard } from '../components/ProductCard';
 import { ScrollWaveDivider } from '../components/ShapeOverlaysWave';
-import { CategorySlug, SkinTypeFilter } from '../types';
+import { CategorySlug, Product, SkinTypeFilter } from '../types';
 
 type SortMode = 'curated' | 'popular' | 'newest' | 'price-asc' | 'price-desc' | 'rating';
 type ShadeFamilyFilter =
@@ -111,10 +111,7 @@ const categoryGroups: Array<{
 
 const allCategories: CategorySlug[] = categoryGroups.flatMap((g) => g.items);
 
-const BRANDS = Array.from(new Set(products.map((p) => p.brand))).sort();
-const PRODUCTS_BY_ID = new Map(products.map((p) => [p.id, p]));
-
-function matchesShadeFamily(product: (typeof products)[number], family: ShadeFamilyFilter): boolean {
+function matchesShadeFamily(product: Product, family: ShadeFamilyFilter): boolean {
   if (family === 'all') return true;
   if (family === 'matte')
     return product.shades.some((s) => s.finish === 'Matte' || s.finish === 'Velvet');
@@ -161,9 +158,13 @@ function matchesShadeFamily(product: (typeof products)[number], family: ShadeFam
 }
 
 export const ShopPage: React.FC = () => {
+  const { products } = useCatalog();
   const { language, t, formatPrice } = useLanguage();
   const { recentlyViewed } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const BRANDS = useMemo(() => Array.from(new Set(products.map((p) => p.brand))).sort(), [products]);
+  const PRODUCTS_BY_ID = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   const initialCategory = (searchParams.get('category') as CategorySlug) || 'all';
   const initialCollection = searchParams.get('collection') || '';
@@ -222,7 +223,7 @@ export const ShopPage: React.FC = () => {
     setOnlyBestSellers(best);
     setOnlyNewArrivals(nw);
     setOnlySpecialOffers(off);
-  }, [searchParams]);
+  }, [BRANDS, searchParams]);
 
   const updateFilterParams = (mutator: (next: URLSearchParams) => void) => {
     setSearchParams(
@@ -403,7 +404,7 @@ export const ShopPage: React.FC = () => {
       const matchesNew = !onlyNewArrivals || Boolean(p.isNewArrival);
       const matchesOffer =
         !onlySpecialOffers || Boolean(p.isSpecialOffer || (p.originalPrice && p.originalPrice > p.price));
-      const matchesPrice = p.price <= maxPrice;
+      const matchesPrice = maxPrice >= 4500 || p.price <= maxPrice;
 
       const matchesQuery =
         !q ||
@@ -414,7 +415,7 @@ export const ShopPage: React.FC = () => {
         p.subtitle.ur.includes(q) ||
         p.description.en.toLowerCase().includes(q) ||
         p.ingredients.en.toLowerCase().includes(q) ||
-        t.categories[p.category].toLowerCase().includes(q) ||
+        (t.categories[p.category] || p.category).toLowerCase().includes(q) ||
         p.skinTypes.some(
           (st) => st.includes(q) || t.skinTypes[st].toLowerCase().includes(q)
         ) ||
@@ -460,6 +461,7 @@ export const ShopPage: React.FC = () => {
     onlyBestSellers,
     onlyNewArrivals,
     onlySpecialOffers,
+    products,
     searchQuery,
     selectedBrand,
     selectedCategory,
@@ -475,9 +477,9 @@ export const ShopPage: React.FC = () => {
     () =>
       recentlyViewed
         .map((id) => PRODUCTS_BY_ID.get(id))
-        .filter((p): p is (typeof products)[number] => Boolean(p))
+        .filter((p): p is Product => Boolean(p))
         .slice(0, 4),
-    [recentlyViewed]
+    [PRODUCTS_BY_ID, recentlyViewed]
   );
 
   const renderFilterPanel = (idPrefix: 'mobile' | 'desktop') => (

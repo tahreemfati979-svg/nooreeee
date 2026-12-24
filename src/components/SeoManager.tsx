@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { products } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useLanguage } from '../context/LanguageContext';
 
 interface RouteMeta {
@@ -34,6 +34,7 @@ function upsertLink(rel: string, href: string) {
 }
 
 export const SeoManager: React.FC = () => {
+  const { products } = useCatalog();
   const { pathname } = useLocation();
   const { language, t } = useLanguage();
   const isFirstMountRef = useRef(true);
@@ -85,7 +86,15 @@ export const SeoManager: React.FC = () => {
       },
     ];
 
-    if (pathname === '/shop') {
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      meta = {
+        title: "Admin Dashboard — noore'beauty",
+        description: "Secure store management console for noore'beauty.",
+        image: DEFAULT_IMAGE,
+        type: 'website',
+        robots: 'noindex, nofollow',
+      };
+    } else if (pathname === '/shop') {
       meta = {
         title: "Shop Skincare & Makeup — noore'beauty Collection",
         description:
@@ -243,7 +252,7 @@ export const SeoManager: React.FC = () => {
     isFirstMountRef.current = false;
     syncHead();
     return undefined;
-  }, [language, pathname, t.contact.faqs]);
+  }, [language, pathname, products, t.contact.faqs]);
 
   return null;
 };
